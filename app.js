@@ -27,6 +27,7 @@
     mode: null,            // 'comp' | 'search'
     term: '',
     sheetTerm: '',
+    sheetExpanded: false,
     editId: null,
     editZone: null,
     dirtyUntil: 0,
@@ -240,23 +241,98 @@
     renderSheet();
   }
 
-  function fitSheet() {
+  /* ---------------- 시트 높이 (기본 ↔ 전체 화면) ---------------- */
+  const sheetGrab = el('sheetGrab');
+  const sheetSize = el('sheetSize');
+
+  function viewportH() {
+    // 시트는 fixed라 레이아웃 뷰포트 기준 (키보드가 올라와도 흔들리지 않게)
+    return Math.round(window.innerHeight || (window.visualViewport && window.visualViewport.height) || 640);
+  }
+  // 펼쳤을 때: 화면 위쪽 6% 만 남기고 거의 전체
+  function maxSheetH() {
+    return Math.max(320, Math.round(viewportH() * 0.94));
+  }
+  // 기본: 냉장고 그림 아래로 남는 만큼
+  function baseSheetH() {
     try {
-      const r = document.getElementById('fridge').getBoundingClientRect();
+      const r = el('fridge').getBoundingClientRect();
       const free = window.innerHeight - Math.max(r.bottom, 0) - 12;
-      const h = Math.max(300, Math.min(free, window.innerHeight * 0.72));
-      sheet.style.height = Math.round(h) + 'px';
-    } catch (e) { /* 기본 height 사용 */ }
+      return Math.max(300, Math.min(free, window.innerHeight * 0.72));
+    } catch (e) { return Math.round(window.innerHeight * 0.56); }
+  }
+  function setSheetH(h) {
+    sheet.style.setProperty('--sheet-h', Math.round(h) + 'px');
+  }
+  function fitSheet() {
+    setSheetH(state.sheetExpanded ? maxSheetH() : baseSheetH());
   }
 
-  function openSheet() {
+  function applyExpanded(on) {
+    state.sheetExpanded = !!on;
+    sheet.classList.toggle('expanded', state.sheetExpanded);
+    sheetSize.setAttribute('aria-expanded', state.sheetExpanded ? 'true' : 'false');
+    sheetSize.setAttribute('aria-label', state.sheetExpanded ? '기본 크기로 줄이기' : '전체 화면으로 펼치기');
+    sheetSize.querySelector('.size-ic').textContent = state.sheetExpanded ? '⤡' : '⤢';
+    sheetSize.querySelector('.size-tx').textContent = state.sheetExpanded ? '축소' : '전체';
     fitSheet();
+  }
+  function toggleExpanded() {
+    if (sheet.hidden) return;
+    applyExpanded(!state.sheetExpanded);
+    if (navigator.vibrate) { try { navigator.vibrate(6); } catch (e) {} }
+  }
+  sheetSize.addEventListener('click', e => { e.stopPropagation(); toggleExpanded(); });
+
+  // 핸들(—) 위로 밀어 펼치기 · 아래로 내려 접기 · 톡 누르면 전환
+  const SNAP_GAP = 6;
+  let drag = null;
+  sheetGrab.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    drag = { y: e.clientY, h: sheet.getBoundingClientRect().height, cur: null, moved: false };
+    try { sheetGrab.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  sheetGrab.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dy = drag.y - e.clientY;
+    if (!drag.moved && Math.abs(dy) < SNAP_GAP) return;
+    drag.moved = true;
+    sheet.classList.add('dragging');
+    const h = Math.max(150, Math.min(maxSheetH(), drag.h + dy));
+    drag.cur = h;
+    setSheetH(h);
+    e.preventDefault();
+  });
+  function endDrag() {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    sheet.classList.remove('dragging');
+    if (!d.moved) { toggleExpanded(); return; }
+    const base = baseSheetH();
+    const max = maxSheetH();
+    const h = d.cur != null ? d.cur : sheet.getBoundingClientRect().height;
+    if (h < base * 0.68) { closeAll(); return; }
+    applyExpanded(h > base + (max - base) * 0.4);
+  }
+  sheetGrab.addEventListener('pointerup', endDrag);
+  sheetGrab.addEventListener('pointercancel', endDrag);
+
+  function openSheet() {
+    if (sheet.hidden) applyExpanded(false);
+    else fitSheet();
     sheet.hidden = false;
     requestAnimationFrame(() => sheet.classList.add('show'));
   }
   function closeSheet() {
+    drag = null;
     sheet.classList.remove('show');
-    setTimeout(() => { if (!sheet.classList.contains('show')) sheet.hidden = true; }, 380);
+    setTimeout(() => {
+      if (!sheet.classList.contains('show')) {
+        sheet.hidden = true;
+        applyExpanded(false);
+      }
+    }, 380);
   }
 
   /* ---------------- 렌더: 냉장고 안쪽 ---------------- */
@@ -446,13 +522,16 @@
     renderSheet();
   });
 
+  el('sheetSearch').addEventListener('focus', () => {
+    if (!state.sheetExpanded) applyExpanded(true);
+  });
+
   el('sheetClose').addEventListener('click', closeAll);
   el('sheetAdd').addEventListener('click', () => {
     const comp = state.openComp || 'fridge';
     const first = ZONES.find(z => z.comp === comp && !z.cube);
     openEditor({ zone: first ? first.id : 'f_shelf1' });
   });
-  el('sheetGrab').addEventListener('click', closeAll);
 
   /* ---------------- 검색 ---------------- */
   function openSearch() {
@@ -461,6 +540,7 @@
     state.term = '';
     el('searchInput').value = '';
     if (sheet.hidden) openSheet();
+    applyExpanded(true);
     renderSearchSheet();
     setTimeout(() => el('searchInput').focus(), 60);
   }
@@ -683,8 +763,11 @@
       if (document.visibilityState === 'visible') { pull(); loadCubes(true); }
     });
     window.addEventListener('online', () => pull());
-    window.addEventListener('resize', () => { if (!sheet.hidden) fitSheet(); });
-    window.addEventListener('orientationchange', () => setTimeout(() => { if (!sheet.hidden) fitSheet(); }, 220));
+    window.addEventListener('resize', () => { if (!sheet.hidden && !drag) fitSheet(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { if (!sheet.hidden && !drag) fitSheet(); }, 220));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => { if (!sheet.hidden && !drag) fitSheet(); });
+    }
   }
 
   boot();
