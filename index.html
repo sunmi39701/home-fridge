@@ -137,7 +137,12 @@
       <h2 id="sheetTitle">냉장실</h2>
       <p id="sheetSub">문이 열려 있어요</p>
     </div>
-    <button class="round-btn" id="sheetClose" aria-label="닫기">✕</button>
+    <div class="sheet-head-actions">
+      <button class="size-btn" id="sheetSize" aria-label="전체 화면으로 펼치기" aria-expanded="false" title="시트 펼치기/접기">
+        <span class="size-ic">⤢</span><span class="size-tx">전체</span>
+      </button>
+      <button class="round-btn" id="sheetClose" aria-label="닫기">✕</button>
+    </div>
   </header>
   <div class="sheet-tools">
     <input id="sheetSearch" type="search" placeholder="이 칸 안에서 찾기" autocomplete="off">
