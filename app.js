@@ -506,6 +506,7 @@
   document.querySelector('.fridge').addEventListener('click', e => {
     const chip = e.target.closest('.chip[data-zone]');
     if (!chip) return;
+    e.stopPropagation();          // 문 여닫기 클릭으로 번지지 않게
     const zone = ZONE_BY_ID[chip.dataset.zone];
     if (!zone) return;
     if (state.openComp !== zone.comp) openComp(zone.comp);
