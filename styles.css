@@ -136,12 +136,14 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 
 .fridge {
   position: relative;
-  width: min(72vw, 316px);
-  aspect-ratio: 0.86;
-  perspective: 1250px;
-  perspective-origin: 50% 42%;
+  width: min(68vw, 296px);
+  aspect-ratio: 0.70;
+  perspective: 1500px;
+  perspective-origin: 50% 40%;
   z-index: 1;
+  transition: transform .6s cubic-bezier(.2,.8,.22,1);
 }
+.fridge.is-open { transform: scale(.89) translateY(-2px); }
 .fridge-body {
   position: absolute;
   inset: 0;
@@ -218,10 +220,10 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 .door-tl, .door-bl { left: 0; transform-origin: left center; }
 .door-tr, .door-br { right: 0; transform-origin: right center; }
 
-.door-tl.open { transform: rotateY(-112deg); }
-.door-tr.open { transform: rotateY(112deg); }
-.door-bl.open { transform: rotateY(-110deg); }
-.door-br.open { transform: rotateY(110deg); }
+.door-tl.open { transform: rotateY(-107deg); }
+.door-tr.open { transform: rotateY(107deg); }
+.door-bl.open { transform: rotateY(-104deg); }
+.door-br.open { transform: rotateY(104deg); }
 
 .face {
   position: absolute;
@@ -265,8 +267,19 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
   background: linear-gradient(180deg, rgba(70,65,58,.05), rgba(70,65,58,.16), rgba(70,65,58,.05));
   box-shadow: 1px 0 0 rgba(255,255,255,.75);
 }
-.door-tl .grip, .door-bl .grip { right: 8px; }
-.door-tr .grip, .door-br .grip { left: 8px; }
+.door-tl .grip, .door-bl .grip { right: 13px; }
+.door-tr .grip, .door-br .grip { left: 13px; }
+/* 문 사이 어두운 이음선 — 문에 붙어 있어 열면 같이 사라진다 */
+.door-tl .face-front::after, .door-bl .face-front::after,
+.door-tr .face-front::after, .door-br .face-front::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, rgba(32,33,37,.55), rgba(48,49,54,.75), rgba(32,33,37,.55));
+}
+.door-tl .face-front::after, .door-bl .face-front::after { right: 0; }
+.door-tr .face-front::after, .door-br .face-front::after { left: 0; }
 
 .face-back {
   transform: rotateY(180deg) translateZ(1.5px);
@@ -296,12 +309,16 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 }
 .seam-v {
   position: absolute;
-  left: 50%; top: 0; bottom: 0;
+  left: 50%; top: 0;
+  height: 61.5%;
   width: 4px;
   margin-left: -2px;
   background: linear-gradient(90deg, rgba(30,31,35,.7), rgba(38,39,44,.9), rgba(30,31,35,.7));
   z-index: 2;
+  pointer-events: none;
+  transition: opacity .35s;
 }
+.fridge[data-open="fridge"] .seam-v { opacity: 0; }
 .plinth {
   position: absolute;
   left: 3%; right: 3%; bottom: -1.6%;
@@ -332,7 +349,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
   flex-direction: column;
   gap: 3px;
   min-height: 0;
-  padding: 12px 3px 4px;
+  padding: 14px 3px 4px;
   flex: 1 1 auto;
   border-radius: 5px;
 }
@@ -375,6 +392,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
   text-shadow: 0 1px 0 rgba(255,255,255,.8);
   pointer-events: none;
   white-space: nowrap;
+  z-index: 3;
 }
 .zone.kind-bigbox .zone-tag, .zone.kind-pocket .zone-tag { color: rgba(255,255,255,.82); text-shadow: none; }
 
@@ -681,6 +699,16 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 .editor-actions { margin-top: 2px; }
 
 /* ---------------- 토스트 ---------------- */
+.foot-note {
+  padding: 26px 26px 0;
+  text-align: center;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #b0a897;
+  letter-spacing: -.01em;
+}
+.foot-note b { color: #8d8474; font-weight: 600; }
+
 .toast {
   position: fixed;
   left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
