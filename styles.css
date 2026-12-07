@@ -281,6 +281,7 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
 .door-tl .face-front::after, .door-bl .face-front::after { right: 0; }
 .door-tr .face-front::after, .door-br .face-front::after { left: 0; }
 
+.door:not(.open) .face-back { pointer-events: none; }
 .face-back {
   transform: rotateY(180deg) translateZ(1.5px);
   background: linear-gradient(180deg, #f4f2ee, #e9e6e0);
