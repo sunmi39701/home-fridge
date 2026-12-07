@@ -774,3 +774,13 @@ h1, h2, h3 { margin: 0; letter-spacing: -.02em; }
   .door { transition-duration: .01s; }
   .sheet, .editor, .backdrop { transition-duration: .01s; }
 }
+
+/* ---------- 시트 헤더: 좁은 화면(아이폰) 보정 ---------- */
+.sheet-title-wrap { flex: 1; min-width: 0; }
+.sheet-title-wrap p { line-height: 1.35; word-break: keep-all; }
+@media (max-width: 390px) {
+  .sheet-head { padding: 4px 14px 8px; gap: 8px; }
+  .size-btn { height: 30px; padding: 0 9px 0 7px; font-size: 11.5px; }
+  .sheet-title-wrap h2 { font-size: 18px; }
+  .sheet-title-wrap p { font-size: 11.5px; }
+}
