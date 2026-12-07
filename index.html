@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#f3ede3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="우리집 냉장고">
+<meta name="description" content="비스포크 4도어 냉장고 문을 열어 우리집 냉장고 재고를 확인하고 관리하는 앱">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>우리집 냉장고</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1>우리집 냉장고</h1>
+      <div class="sync" id="syncBadge" data-state="boot"><i></i><span id="syncText">불러오는 중…</span></div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="searchBtn" aria-label="재고 검색" title="검색">🔍</button>
+      <button class="ghost-btn" id="closeAllBtn" hidden>전부 닫기</button>
+    </div>
+  </header>
+
+  <div class="searchbar" id="searchBar" hidden>
+    <input id="searchInput" type="search" placeholder="품목 이름으로 찾기 (예: 우유)" autocomplete="off" enterkeyhint="search">
+    <button id="searchCancel" class="ghost-btn">취소</button>
+  </div>
+
+  <main class="stage">
+    <div class="fridge" id="fridge">
+      <div class="fridge-body">
+
+        <!-- ===== 냉장실 (상단 2도어) ===== -->
+        <section class="half half-top">
+          <div class="cavity cavity-fridge" id="cavFridge">
+            <div class="cav-wall"></div>
+            <div class="cav-inner">
+              <div class="cav-col cav-col-left">
+                <div class="zone-slot" data-mount="fridgeFresh"></div>
+              </div>
+              <div class="cav-col cav-col-right">
+                <div class="zone-slot" data-mount="fridgeMain"></div>
+              </div>
+            </div>
+            <div class="cav-light"></div>
+          </div>
+
+          <div class="door door-tl" id="doorFridgeL" data-group="fridge" role="button" tabindex="0" aria-label="냉장실 왼쪽 문 열기">
+            <div class="face face-front">
+              <span class="sheen"></span>
+              <span class="grip"></span>
+            </div>
+            <div class="face face-back">
+              <div class="zone-slot back-slot" data-mount="fridgeDoorL"></div>
+            </div>
+          </div>
+
+          <div class="door door-tr" id="doorFridgeR" data-group="fridge" role="button" tabindex="0" aria-label="냉장실 오른쪽 문 열기">
+            <div class="face face-front">
+              <span class="sheen"></span>
+              <span class="grip"></span>
+            </div>
+            <div class="face face-back">
+              <div class="zone-slot back-slot" data-mount="fridgeDoorR"></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="seam-h" aria-hidden="true"></div>
+        <div class="seam-v" aria-hidden="true"></div>
+
+        <!-- ===== 하단 냉동고 2도어 ===== -->
+        <section class="half half-bottom">
+          <div class="cavity cavity-freezer cavity-fl" id="cavFreezerL">
+            <div class="cav-inner">
+              <div class="zone-slot" data-mount="freezerLMain"></div>
+            </div>
+            <div class="cav-light"></div>
+          </div>
+          <div class="cavity cavity-freezer cavity-fr" id="cavFreezerR">
+            <div class="cav-inner">
+              <div class="zone-slot" data-mount="freezerRMain"></div>
+            </div>
+            <div class="cav-light"></div>
+          </div>
+
+          <div class="door door-bl" id="doorFreezerL" data-group="freezerL" role="button" tabindex="0" aria-label="왼쪽 냉동고 문 열기">
+            <div class="face face-front door-warm">
+              <span class="grip"></span>
+            </div>
+            <div class="face face-back">
+              <div class="zone-slot back-slot" data-mount="freezerLDoor"></div>
+            </div>
+          </div>
+
+          <div class="door door-br" id="doorFreezerR" data-group="freezerR" role="button" tabindex="0" aria-label="오른쪽 냉동고 문 열기">
+            <div class="face face-front door-warm">
+              <span class="grip"></span>
+            </div>
+            <div class="face face-back">
+              <div class="zone-slot back-slot" data-mount="freezerRDoor"></div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+      <div class="plinth" aria-hidden="true"></div>
+      <div class="floor-shadow" aria-hidden="true"></div>
+    </div>
+
+    <p class="stage-hint" id="stageHint">문을 눌러 안을 들여다보세요</p>
+
+    <div class="quick-row" id="quickRow">
+      <div class="quick" id="qFridge"><span>냉장실</span><b>–</b></div>
+      <div class="quick" id="qFreezerL"><span>왼쪽 냉동고</span><b>–</b></div>
+      <div class="quick" id="qFreezerR"><span>오른쪽 냉동고</span><b>–</b></div>
+    </div>
+  </main>
+</div>
+
+<!-- ===== 재고 시트 ===== -->
+<div class="backdrop" id="backdrop" hidden></div>
+<section class="sheet" id="sheet" hidden aria-label="재고 목록">
+  <div class="sheet-grab" id="sheetGrab"><span></span></div>
+  <header class="sheet-head">
+    <div class="sheet-title-wrap">
+      <h2 id="sheetTitle">냉장실</h2>
+      <p id="sheetSub">문이 열려 있어요</p>
+    </div>
+    <button class="round-btn" id="sheetClose" aria-label="닫기">✕</button>
+  </header>
+  <div class="sheet-tools">
+    <input id="sheetSearch" type="search" placeholder="이 칸 안에서 찾기" autocomplete="off">
+    <button class="primary-btn" id="sheetAdd">+ 품목</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</section>
+
+<!-- ===== 품목 편집 ===== -->
+<section class="editor" id="editor" hidden aria-label="품목 편집">
+  <header class="editor-head">
+    <h2 id="editorTitle">품목 추가</h2>
+    <button class="round-btn" id="editorClose" aria-label="닫기">✕</button>
+  </header>
+  <div class="editor-body">
+    <label class="field">
+      <span>이름</span>
+      <input id="edName" type="text" placeholder="예: 신선한 1A 우유" autocomplete="off">
+    </label>
+    <div class="field-row">
+      <label class="field">
+        <span>수량</span>
+        <input id="edQty" type="number" min="0" step="1" inputmode="numeric" value="1">
+      </label>
+      <label class="field">
+        <span>단위</span>
+        <input id="edUnit" type="text" placeholder="개" autocomplete="off">
+      </label>
+    </div>
+    <label class="field">
+      <span>위치</span>
+      <select id="edZone"></select>
+    </label>
+    <label class="field">
+      <span>메모 (선택)</span>
+      <input id="edNote" type="text" placeholder="예: 12/9까지" autocomplete="off">
+    </label>
+    <div class="stepper big-stepper" id="edStepper">
+      <button type="button" data-step="-1" aria-label="1 빼기">−</button>
+      <span><b id="edQtyEcho">1</b> 개</span>
+      <button type="button" data-step="1" aria-label="1 더하기">+</button>
+    </div>
+    <div class="editor-actions">
+      <button class="primary-btn wide" id="edSave">저장</button>
+      <button class="danger-btn" id="edDelete" hidden>이 품목 삭제</button>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
